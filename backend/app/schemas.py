@@ -88,6 +88,12 @@ class CalendarEventCreate(BaseModel):
     start_time: time | None = None
     notes: str | None = None
     
+# Sends title, event date, start time (or none) and notes (or none) to the backend for updating an existing event    
+class CalendarEventUpdate(BaseModel):
+    title: str | None = None
+    event_date: date | None = None
+    start_time: time | None = None
+    notes: str | None = None   
 
 # Backend sends back and saves id + created at and updated at
 class CalendarEventResponse(BaseModel):

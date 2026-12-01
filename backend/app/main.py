@@ -289,7 +289,30 @@ def delete_application(
 
 # --- Calendar events ---
 
-# Create a new event in calendar #
+# Get all events for the logged-in user 
+@app.get(
+    "/events",
+    response_model=list[schemas.CalendarEventResponse],
+)
+def get_events(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    statement = (
+        select(models.CalendarEvent)
+        .where(
+            models.CalendarEvent.user_id == current_user.id
+        )
+        .order_by(
+            models.CalendarEvent.event_date
+        )
+    )
+
+    events = db.scalars(statement).all()
+
+    return events
+
+# Create a new event in calendar 
 @app.post(
     "/events",
     response_model=schemas.CalendarEventResponse,
@@ -314,28 +337,65 @@ def create_event(
     db.refresh(new_event)
 
     return new_event
-
-# Get all events for the logged-in user 
-@app.get(
-    "/events",
-    response_model=list[schemas.CalendarEventResponse],
+    
+# Update an existing event in the calendar
+@app.patch(
+    "/events/{event_id}",
+    response_model=schemas.CalendarEventResponse,
 )
-def get_events(
+def update_event(
+    event_id: int,
+    event_update: schemas.CalendarEventUpdate,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    statement = (
-        select(models.CalendarEvent)
-        .where(
-            models.CalendarEvent.user_id == current_user.id
-        )
-        .order_by(
-            models.CalendarEvent.event_date
-        )
+    statement = select(models.CalendarEvent).where(
+        models.CalendarEvent.id == event_id,
+        models.CalendarEvent.user_id == current_user.id,
     )
 
-    events = db.scalars(statement).all()
+    event = db.scalars(statement).first()
 
-    return events
-    
-# TODO: Add update and delete endpoints for calendar events.
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    update_data = event_update.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(event, field, value)
+
+    db.commit()
+    db.refresh(event)
+
+    return event
+
+# Delete an existing event in the calendar
+@app.delete(
+    "/events/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)   
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    statement = select(models.CalendarEvent).where(
+        models.CalendarEvent.id == event_id,
+        models.CalendarEvent.user_id == current_user.id,
+    )
+
+    event = db.scalars(statement).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    db.delete(event)
+    db.commit()
+
+    return None

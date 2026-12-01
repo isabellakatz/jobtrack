@@ -579,8 +579,8 @@ function App() {
 
 
           {/* Calendar view is not yet implemented. */}
-          {activeView === "calendar" && (
-            <Calendar />
+          {activeView === "calendar" && accessToken && (
+            <Calendar accessToken={accessToken} />
           )}
 
         </div>

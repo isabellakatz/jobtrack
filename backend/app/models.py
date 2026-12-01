@@ -8,6 +8,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 
 class User(Base):
+    # A registered JobTrack user. 
+    
     __tablename__= "users"
     
     id = sqlalchemy.Column(
@@ -21,13 +23,13 @@ class User(Base):
         nullable=False
     )
     
-    # The users real password is never saved in the db, it is hashed
+    # Store only the password hash, never the original password.
     hashed_password = sqlalchemy.Column(    
         sqlalchemy.String(255),
         nullable=False
     )
     
-    # PostSQL automatically saves the time when the account is created
+    # PostgreSQL sets the timestamp when the row is inserted.
     created_at = sqlalchemy.Column(
         sqlalchemy.DateTime,
         server_default=sqlalchemy.func.now()
@@ -44,9 +46,11 @@ class User(Base):
     )
 
 class JobApplication(Base):
+    # A job application belonging to one user.
+    
     __tablename__ = "job_applications"
 
-    # unique id for each user (foreign key) to link the job application to the user
+    # Foreign key identifying the owner; one user can have many applications.
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id"),
         nullable=False,
@@ -72,10 +76,9 @@ class JobApplication(Base):
     )
 
     applied_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-# When did I create this post in JobTrack, func.now() --> postgresql sets the time
+    # Set on INSERT by the database.
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -92,9 +95,11 @@ class JobApplication(Base):
     
     
 class CalendarEvent(Base):
+    # A calendar event belonging to one user.
+    
     __tablename__ = "calendar_events"
     
-    # unique id for each calendar event foreigh key to link the calendar event to the user
+    # Foreign key identifying the owner; one user can have many events.
     user_id: Mapped[int] = mapped_column(
     ForeignKey("users.id"),
     nullable=False,
@@ -105,7 +110,6 @@ class CalendarEvent(Base):
 
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     event_date: Mapped[date] = mapped_column(Date, nullable=False)
-
     start_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
