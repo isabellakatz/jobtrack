@@ -349,6 +349,8 @@ def update_event(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    # Find the event and verify that it belongs to the logged-in user. 
+    # If not found, raise a 404 error.
     statement = select(models.CalendarEvent).where(
         models.CalendarEvent.id == event_id,
         models.CalendarEvent.user_id == current_user.id,
@@ -361,11 +363,11 @@ def update_event(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Event not found",
         )
-
-    update_data = event_update.model_dump(exclude_unset=True)
-
-    for field, value in update_data.items():
-        setattr(event, field, value)
+        
+    event.title = event_update.title
+    event.event_date = event_update.event_date 
+    event.start_time = event_update.start_time
+    event.notes = event_update.notes        
 
     db.commit()
     db.refresh(event)

@@ -1018,3 +1018,58 @@ section h2 {
 .event-form-actions button:last-child:hover {
   background: #1d4ed8;
 }
+
+
+/* Calendar day cells */
+.calendar-day-cell {
+    background-color: #f8f9ff;
+    color: #191947;
+    border: 1px solid #dfe3f0;
+}
+
+/* Weekday headers */
+.calendar-day-header {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Clickable calendar events */
+.calendar-saved-event {
+    background-color: #e0e7ff;
+    color: #191947;
+    border-left: 4px solid #6861ba;
+    border-radius: 6px;
+    padding: 4px 6px;
+    cursor: pointer;
+}
+
+.calendar-saved-event:hover {
+    background-color: #c7d2fe;
+}
+
+/* Time and event title */
+.calendar-event-content {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-size: 0.85rem;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.calendar-event-content span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+/** Delete event button in the modal */
+.event-form-actions .delete-event-button {
+    background-color: #fee2e2;
+    color: #991b1b;
+    margin-right: auto;
+}
+
+.event-form-actions .delete-event-button:hover {
+    background-color: #fecaca;
+}

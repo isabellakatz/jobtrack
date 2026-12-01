@@ -26,6 +26,8 @@ function Calendar({ accessToken }: CalendarProps) {
     // The events are fetched from the backend using the getEvents function and stored in the events state variable.
     const [events, setEvents] = useState<CalendarEvent[]>([])
 
+
+
     // The useEffect hook is used to fetch the events from the backend when the component mounts or when the accessToken changes.
     useEffect(() => {
         let cancelled = false
@@ -39,180 +41,333 @@ function Calendar({ accessToken }: CalendarProps) {
             } catch (error) {
                 if (!cancelled) {
                     console.error(
-                        "Failed to load events:", 
+                        "Failed to load events:",
                         error
                     )
                 }
             }
         }
-        
+
         loadEvents()
-        
+
         return () => {
             cancelled = true
         }
     }, [accessToken])
 
 
-//false -> modal is closed, true -> modal is open
-const [isAddEventOpen, setIsAddEventOpen] = useState(false)
+    //false -> modal is closed, true -> modal is open
+    // The isEventModalOpen state variable is used to control the visibility of the event modal, which allows users to add or edit events.
+    const [isEventModalOpen, setIsEventModalOpen] = useState(false)
 
-const [eventTitle, setEventTitle] = useState("")
-const [eventDate, setEventDate] = useState("")
-const [eventTime, setEventTime] = useState("")
-const [eventNotes, setEventNotes] = useState("")
+    // ID of the event currently being edited.
+    // null means the user is creating a new event.
+    const [selectedEventId, setSelectedEventId] = useState<number | null>(null)
 
-async function handleSave(
-    event: React.SyntheticEvent<HTMLFormElement>
-) {
-    event.preventDefault()
 
-    const newEvent: CalendarEventCreate = {
-        title: eventTitle,
-        event_date: eventDate,
-        start_time: eventTime || null,
-        notes: eventNotes || null
+    // Resets the form fields to their initial empty state.
+    function resetEventForm() {
+        setEventTitle("")
+        setEventDate("")
+        setEventTime("")
+        setEventNotes("")
     }
 
-    let savedEvent: CalendarEvent
-    try {
-        savedEvent = await createEvent(newEvent, accessToken)
-    } catch (error) {
-        console.error("Failed to save calendar event:", error)
-        window.alert("Could not save the event. Please try again.")
-        return
+    // Opens the form for creating a new calendar event.
+    function handleAddEvent() {
+        setSelectedEventId(null)
+        resetEventForm()
+        setIsEventModalOpen(true)
     }
 
-    setEvents((currentEvents) => [
-        ...currentEvents,
-        savedEvent
-    ])
+    // Opens the form with the selected event's existing data.
+    function handleOpenEvent(eventId: number) {
+        const selectedEvent = events.find(
+            (event) => event.id === eventId
+        )
 
-    setEventTitle("")
-    setEventDate("")
-    setEventTime("")
-    setEventNotes("")
+        if (!selectedEvent) return
 
-    setIsAddEventOpen(false)
-}
+        setSelectedEventId(selectedEvent.id)
+        setEventTitle(selectedEvent.title)
+        setEventDate(selectedEvent.event_date)
+        setEventTime(
+            selectedEvent.start_time?.slice(0, 5) ?? ""
+        )
+        setEventNotes(selectedEvent.notes ?? "")
 
-/** Converts an API calendar event to FullCalendar's format, including its string ID and combined date/time. */
-function toFullCalendarEvent(event: CalendarEvent) {
-    return {
-        id: String(event.id),
-        title: event.title,
-        start: event.start_time
-            ? `${event.event_date}T${event.start_time}`
-            : event.event_date
+        setIsEventModalOpen(true)
     }
-}
 
-return (
-    <section className="calendar-view">
-        <h2>Calendar</h2>
+    // Closes the event modal and resets the form fields.
+    function handleCloseEventModal() {
+        setIsEventModalOpen(false)
+        setSelectedEventId(null)
+        resetEventForm()
+    }
 
-        <FullCalendar
-            plugins={[dayGridPlugin]}
-            initialView="dayGridMonth"
-            events={events.map(toFullCalendarEvent)}
-            toolbarClass="calendar-toolbar"
-            toolbarTitleClass="calendar-toolbar-title"
-            buttonGroupClass="calendar-button-group"
-            buttonClass="calendar-button"
+    const [eventTitle, setEventTitle] = useState("")
+    const [eventDate, setEventDate] = useState("")
+    const [eventTime, setEventTime] = useState("")
+    const [eventNotes, setEventNotes] = useState("")
 
-            buttons={{
-                addEvent: {
-                    text: "Add event",
-                    click: () => setIsAddEventOpen(true),
-                    className: "calendar-button-add-event",
-                    isPrimary: true
+
+
+    // Handles the form submission for creating a new calendar event. 
+    // It prevents the default form submission behavior, constructs the event data from the form fields, 
+    // and calls the createEvent function to send a POST request to the backend. 
+    // If the request is successful, it updates the events state with the newly created event and resets the form fields.
+
+    async function handleSave(
+        event: React.SyntheticEvent<HTMLFormElement>
+    ) {
+        event.preventDefault()
+
+        const eventData: CalendarEventCreate = {
+            title: eventTitle,
+            event_date: eventDate,
+            start_time: eventTime || null,
+            notes: eventNotes || null
+        }
+
+        try {
+            if (selectedEventId === null) {
+                // Create a new event in the database.
+                const savedEvent = await createEvent(
+                    eventData,
+                    accessToken
+                )
+
+                setEvents((currentEvents) => [
+                    ...currentEvents,
+                    savedEvent
+                ])
+            } else {
+                // Update the selected event in the database.
+                const updatedEvent = await updateEvent(
+                    selectedEventId,
+                    eventData,
+                    accessToken
+                )
+
+                // Replace the old event with the updated version.
+                setEvents((currentEvents) =>
+                    currentEvents.map((event) =>
+                        event.id === updatedEvent.id
+                            ? updatedEvent
+                            : event
+                    )
+                )
+            }
+
+            handleCloseEventModal()
+
+        } catch (error) {
+            console.error("Failed to save calendar event:", error)
+            window.alert(
+                "Could not save the event. Please try again."
+            )
+        }
+    }
+
+
+    /** Converts an API calendar event to FullCalendar's format, including its string ID and combined date/time. */
+    function toFullCalendarEvent(event: CalendarEvent) {
+        return {
+            id: String(event.id),
+            title: event.title,
+            start: event.start_time
+                ? `${event.event_date}T${event.start_time}`
+                : event.event_date
+        }
+    }
+
+    // Handles the deletion of a calendar event. It confirms the user's intention to delete, 
+    // calls the deleteEvent function to send a DELETE request to the backend, 
+    // and updates the events state to remove the deleted event from the UI.
+
+    async function handleDeleteEvent() {
+        if (selectedEventId === null) return
+
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this event?"
+        )
+
+        if (!confirmed) return
+
+        try {
+            await deleteEvent(selectedEventId, accessToken)
+
+            // Remove the deleted event from React state.
+            setEvents((currentEvents) =>
+                currentEvents.filter(
+                    (event) => event.id !== selectedEventId
+                )
+            )
+
+            handleCloseEventModal()
+
+        } catch (error) {
+            console.error(
+                "Failed to delete calendar event:",
+                error
+            )
+            window.alert(
+                "Could not delete the event. Please try again."
+            )
+        }
+    }
+
+
+    return (
+        <section className="calendar-view">
+            <h2>Calendar</h2>
+
+            <FullCalendar
+                plugins={[dayGridPlugin]}
+                initialView="dayGridMonth"
+                events={events.map(toFullCalendarEvent)}
+                toolbarClass="calendar-toolbar"
+                toolbarTitleClass="calendar-toolbar-title"
+                buttonGroupClass="calendar-button-group"
+                buttonClass="calendar-button"
+
+                // Built-in FullCalendar props for customizing the calendar's appearance and behavior.
+                dayCellClass="calendar-day-cell"
+                dayHeaderClass="calendar-day-header"
+                eventClass="calendar-saved-event"
+                eventDisplay="block"
+                dayMaxEvents={3}
+                eventTimeFormat={{
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false
+                }}
+
+                // Custom rendering of calendar events to include time and title in a styled div.
+                eventContent={(info) => (
+                    <div className="calendar-event-content">
+                        {info.timeText && (
+                            <strong>{info.timeText} </strong>
+                        )}
+                        <span>{info.event.title}</span>
+                    </div>
+                )}
+
+                // When a user clicks on an event, the handleOpenEvent function is called with the event's ID to open the modal for editing.
+                eventClick={(info) =>
+                    handleOpenEvent(Number(info.event.id))
                 }
-            }}
 
-            headerToolbar={{
-                start: "prev,next today",
-                center: "title",
-                end: "addEvent"
-            }}
+                buttons={{
+                    addEvent: {
+                        text: "Add event",
+                        click: handleAddEvent,
+                        className: "calendar-button-add-event",
+                        isPrimary: true
+                    }
+                }}
 
-            titleFormat={{
-                year: "numeric",
-                month: "long"
-            }}
-        />
+                headerToolbar={{
+                    start: "prev,next today",
+                    center: "title",
+                    end: "addEvent"
+                }}
 
-        {isAddEventOpen && (
-            <div className="modal-overlay">
-                <div className="event-modal">
-                    <h3>Add event</h3>
+                titleFormat={{
+                    year: "numeric",
+                    month: "long"
+                }}
+            />
 
-                    <form
-                        className="event-form"
-                        onSubmit={handleSave}
-                    >
-                        <div className="event-form-field">
-                            <label htmlFor="event-title">
-                                Title
-                            </label>
-                            <input
-                                id="event-title"
-                                type="text"
-                                required
-                                value={eventTitle}
-                                onChange={(event) => setEventTitle(event.target.value)}
-                            />
-                        </div>
-                        <div className="event-form-field">
-                            <label htmlFor="event-date">
-                                Date
-                            </label>
-                            <input
-                                id="event-date"
-                                type="date"
-                                required
-                                value={eventDate}
-                                onChange={(event) => setEventDate(event.target.value)}
-                            />
-                        </div>
-                        <div className="event-form-field">
-                            <label htmlFor="event-time">
-                                Time
-                            </label>
-                            <input
-                                id="event-time"
-                                type="time"
-                                value={eventTime}
-                                onChange={(event) => setEventTime(event.target.value)}
-                            />
-                        </div>
-                        <div className="event-form-field">
-                            <label htmlFor="event-notes">
-                                Notes
-                            </label>
-                            <textarea
-                                id="event-notes"
-                                value={eventNotes}
-                                onChange={(event) => setEventNotes(event.target.value)}
-                            />
-                        </div>
-                        <div className="event-form-actions">
-                            <button
-                                type="button"
-                                onClick={() => setIsAddEventOpen(false)}
-                            >
-                                Cancel
-                            </button>
+            {isEventModalOpen && (
+                <div className="modal-overlay">
+                    <div className="event-modal">
+                        <h3>
+                            {selectedEventId === null
+                                ? "Add event"
+                                : "Edit event"}
+                        </h3>
 
-                            <button type="submit">
-                                Save event
-                            </button>
-                        </div>
-                    </form>
+                        <form
+                            className="event-form"
+                            onSubmit={handleSave}
+                        >
+                            <div className="event-form-field">
+                                <label htmlFor="event-title">
+                                    Title
+                                </label>
+                                <input
+                                    id="event-title"
+                                    type="text"
+                                    required
+                                    value={eventTitle}
+                                    onChange={(event) => setEventTitle(event.target.value)}
+                                />
+                            </div>
+                            <div className="event-form-field">
+                                <label htmlFor="event-date">
+                                    Date
+                                </label>
+                                <input
+                                    id="event-date"
+                                    type="date"
+                                    required
+                                    value={eventDate}
+                                    onChange={(event) => setEventDate(event.target.value)}
+                                />
+                            </div>
+                            <div className="event-form-field">
+                                <label htmlFor="event-time">
+                                    Time
+                                </label>
+                                <input
+                                    id="event-time"
+                                    type="time"
+                                    value={eventTime}
+                                    onChange={(event) => setEventTime(event.target.value)}
+                                />
+                            </div>
+                            <div className="event-form-field">
+                                <label htmlFor="event-notes">
+                                    Notes
+                                </label>
+                                <textarea
+                                    id="event-notes"
+                                    value={eventNotes}
+                                    onChange={(event) => setEventNotes(event.target.value)}
+                                />
+                            </div>
+                            <div className="event-form-actions">
+                                <button
+                                    type="button"
+                                    onClick={handleCloseEventModal}
+                                >
+                                    Cancel
+                                </button>
+
+                                {selectedEventId !== null && (
+                                    <button
+                                        type="button"
+                                        className="delete-button"
+                                        onClick={handleDeleteEvent}
+                                    >
+                                        Delete
+                                    </button>
+                                )}
+                                
+                                <button type="submit">
+                                    {selectedEventId === null
+                                        ? "Save event"
+                                        : "Save changes"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </div>
-        )}
-    </section>
-)
+            )}
+        </section>
+    )
 }
 
 

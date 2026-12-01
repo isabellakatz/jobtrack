@@ -92,4 +92,10 @@ export async function deleteEvent(
             "Authorization": `Bearer ${accessToken}`
         },
     })
+
+    if (!response.ok) {
+        throw new Error(
+            `Failed to delete event: ${response.status}`
+        )
+    }
 }
