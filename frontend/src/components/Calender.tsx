@@ -52,9 +52,9 @@ function Calendar({ accessToken }: CalendarProps) {
                 }
             } catch (error) {
                 if (!cancelled) {
-                    console.error(
-                        "Failed to load events:",
-                        error
+                    console.error("Failed to load events:", error)
+                    window.alert(
+                        "Could not load calendar events. Please try again."
                     )
                 }
             }

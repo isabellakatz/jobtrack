@@ -62,9 +62,24 @@ function App() {
   const [applications, setApplications] =
     useState<JobApplication[]>([])
 
+  // The applicationSuccessMessage state variable is used to store a success message
+  // that can be displayed to the user after successfully adding a new application.
+  const [applicationSuccessMessage, setApplicationSuccessMessage] = useState<string | null>(null)
+
+  // The useEffect hook is used to automatically clear the success message after 3 seconds.
+  useEffect(() => {
+    if (!applicationSuccessMessage) return
+
+    const timeoutId = window.setTimeout(() => {
+      setApplicationSuccessMessage(null)
+    }, 3000)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [applicationSuccessMessage])
+
+
   // Tracks loading of the application list (not the current-user profile).
-  const [loading, setLoading] =
-    useState(true)
+  const [loading, setLoading] = useState(true)
 
   // Stores an error message if an API request fails
   const [error, setError] = useState<string | null>(null)
@@ -248,6 +263,9 @@ function App() {
       return
     }
 
+    // Clear any previous success notification before creating a new application.
+    setApplicationSuccessMessage(null)
+
     try {
       setError(null)
 
@@ -262,6 +280,11 @@ function App() {
       ])
 
       setSelectedApplicationId(newApplication.id)
+
+      // Show confirmation after successfully adding a new application.
+      setApplicationSuccessMessage(
+        "Application created successfully!"
+      )
 
     } catch {
       setError("Could not create application.")
@@ -365,6 +388,7 @@ function App() {
 
     try {
       setError(null)
+      setApplicationSuccessMessage(null)
 
       // Sends DELETE-request to the backend (FastAPI) to delete the selected job application.
       await deleteApplication(
@@ -380,6 +404,10 @@ function App() {
       )
 
       setSelectedApplicationId(null)
+
+      // Show confirmation after successful deletion.
+      setApplicationSuccessMessage("Job application deleted successfully!")
+
     } catch {
       setError("Could not delete application.")
     }
@@ -441,11 +469,57 @@ function App() {
 
         <div className="app-content">
 
-          {/* The form sends submitted data back through onCreate. */}
+          {/* Show confirmation messages in all application views. */}
+          {applicationSuccessMessage && (
+            <div
+              className="application-success-message"
+              role="status"
+            >
+              <span>
+                ✓ {applicationSuccessMessage}
+              </span>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setApplicationSuccessMessage(null)
+                }
+                aria-label="Close notification"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
+          {/* ADD APPLICATION */}
+
           {activeView === "add" && (
-            <ApplicationForm
-              onCreate={handleCreateApplication}
-            />
+            <>
+              {applicationSuccessMessage && (
+                <div
+                  className="application-success-message"
+                  role="status"
+                >
+                  <span>
+                    ✓ {applicationSuccessMessage}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setApplicationSuccessMessage(null)
+                    }
+                    aria-label="Close notification"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+
+              <ApplicationForm
+                onCreate={handleCreateApplication}
+              />
+            </>
           )}
 
 

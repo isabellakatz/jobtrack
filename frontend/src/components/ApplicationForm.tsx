@@ -1,20 +1,20 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 
 import type {
-    ApplicationStatus,
-    JobApplicationCreate,
+  ApplicationStatus,
+  JobApplicationCreate,
 
 } from "../types/application"
 
 // Handles the form submission event. When the user submits the form, the handleSubmit function is called.
 
 interface ApplicationFormProps {
-    onCreate : (application: JobApplicationCreate) => Promise<void>
+  onCreate: (application: JobApplicationCreate) => Promise<void>
 }
 
 // The state of the form in the component is managed using the useState hook, which allows the component to keep track of the values entered by the user in the form fields.
-function ApplicationForm({ 
-    onCreate, 
+function ApplicationForm({
+  onCreate,
 }: ApplicationFormProps) {
   const [company, setCompany] = useState("")
   const [job_Title, setJobTitle] = useState("")
@@ -28,35 +28,35 @@ function ApplicationForm({
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(
-    event : React.FormEvent<HTMLFormElement> 
+    event: React.FormEvent<HTMLFormElement>
   ) {
     event?.preventDefault()
 
     try {
-        setSubmitting(true)
+      setSubmitting(true)
 
-        await onCreate({
-            company,
-            job_title: job_Title,
-            location: location || null,
-            job_url: jobUrl || null,
-            description: description || null,
-            requirements: requirements || null,
-            status,
-            applied_date: appliedDate || null,
-            notes: notes || null,
-        })
+      await onCreate({
+        company,
+        job_title: job_Title,
+        location: location || null,
+        job_url: jobUrl || null,
+        description: description || null,
+        requirements: requirements || null,
+        status,
+        applied_date: appliedDate || null,
+        notes: notes || null,
+      })
 
-            // Clear the form after successful submission
-        setCompany("")
-        setJobTitle("")
-        setLocation("")
-        setJobUrl("")
-        setDescription("")
-        setRequirements("")
-        setStatus("saved")
-        setAppliedDate("")
-        setNotes("")
+      // Clear the form after successful submission
+      setCompany("")
+      setJobTitle("")
+      setLocation("")
+      setJobUrl("")
+      setDescription("")
+      setRequirements("")
+      setStatus("saved")
+      setAppliedDate("")
+      setNotes("")
     } finally {
       setSubmitting(false)
     }

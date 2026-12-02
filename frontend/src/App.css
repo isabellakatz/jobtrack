@@ -107,9 +107,7 @@ body {
   max-width: 440px;
 }
 
-
 /* Login intro */
-
 .login-intro {
   margin-bottom: 32px;
   text-align: center;
@@ -125,7 +123,6 @@ body {
 
 
 /* Welcome animation */
-
 .typing-title {
   margin: 0;
 
@@ -156,7 +153,6 @@ body {
 
 
 /* Login card */
-
 .login-card {
   padding: 32px;
 
@@ -183,7 +179,6 @@ body {
 }
 
 /* Login form */
-
 .login-form {
   display: flex;
   flex-direction: column;
@@ -238,7 +233,6 @@ body {
 
 
 /* Password header */
-
 .login-password-label {
   width: 100%;
 
@@ -248,7 +242,6 @@ body {
 }
 
 /* Login button */
-
 .login-submit-button {
   width: 100%;
 
@@ -290,7 +283,6 @@ body {
 
 
 /* Auth links */
-
 .auth-link {
   padding: 0;
 
@@ -311,7 +303,6 @@ body {
 }
 
 /* Register section */
-
 .login-register {
   display: flex;
   justify-content: center;
@@ -329,7 +320,6 @@ body {
 
 
 /* Error messages */
-
 .login-error {
   margin: 0;
 
@@ -341,7 +331,6 @@ body {
 
 
 /* Mobile */
-
 @media (max-width: 500px) {
   .typing-title {
     font-size: 1.9rem;
@@ -355,7 +344,6 @@ body {
 
 
 /* Sidebar styles */
-
 .sidebar {
   width: 250px;
   background: #191947;
@@ -410,7 +398,6 @@ body {
 
 .sidebar-nav-button:hover {
   background: #9caed5;
-
 }
 
 .app {
@@ -606,7 +593,6 @@ section h2 {
 }
 
 /* Application details */
-
 .application-details {
   margin-top: 24px;
   text-align: left;
@@ -739,7 +725,6 @@ section h2 {
 }
 
 /* Application filters */
-
 .application-filters {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
@@ -789,6 +774,33 @@ section h2 {
   border-color: #2563eb;
 
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* Application success message */
+.application-success-message {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+
+    padding: 12px 16px;
+    margin-bottom: 16px;
+
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.application-success-message button {
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1.2rem;
 }
 
 /* FULLCALENDAR */
