@@ -26,7 +26,19 @@ function Calendar({ accessToken }: CalendarProps) {
     // The events are fetched from the backend using the getEvents function and stored in the events state variable.
     const [events, setEvents] = useState<CalendarEvent[]>([])
 
+    // Stores a confirmation message after a successful operation.
+    const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
+    // The useEffect hook is used to automatically clear the success message after 3 seconds.
+    useEffect(() => {
+        if (!successMessage) return
+
+        const timeoutId = window.setTimeout(() => {
+            setSuccessMessage(null)
+        }, 3000)
+
+        return () => window.clearTimeout(timeoutId)
+    }, [successMessage])
 
     // The useEffect hook is used to fetch the events from the backend when the component mounts or when the accessToken changes.
     useEffect(() => {
@@ -75,6 +87,7 @@ function Calendar({ accessToken }: CalendarProps) {
 
     // Opens the form for creating a new calendar event.
     function handleAddEvent() {
+        setSuccessMessage(null)
         setSelectedEventId(null)
         resetEventForm()
         setIsEventModalOpen(true)
@@ -82,6 +95,7 @@ function Calendar({ accessToken }: CalendarProps) {
 
     // Opens the form with the selected event's existing data.
     function handleOpenEvent(eventId: number) {
+        setSuccessMessage(null)
         const selectedEvent = events.find(
             (event) => event.id === eventId
         )
@@ -106,18 +120,24 @@ function Calendar({ accessToken }: CalendarProps) {
         resetEventForm()
     }
 
+    // Closes the event modal without saving changes and clears any previous success notification.
+    function handleCancelEventModal() {
+        // Clear any previous success notification.
+        setSuccessMessage(null)
+
+        // Close the modal without saving changes.
+        handleCloseEventModal()
+    }
+
     const [eventTitle, setEventTitle] = useState("")
     const [eventDate, setEventDate] = useState("")
     const [eventTime, setEventTime] = useState("")
     const [eventNotes, setEventNotes] = useState("")
 
-
-
-    // Handles the form submission for creating a new calendar event. 
-    // It prevents the default form submission behavior, constructs the event data from the form fields, 
-    // and calls the createEvent function to send a POST request to the backend. 
-    // If the request is successful, it updates the events state with the newly created event and resets the form fields.
-
+    // Handles the form submission for creating or updating a calendar event.
+    // It checks if the user is creating a new event or updating an existing one, 
+    // sends the appropriate request to the backend, 
+    // and updates the events state accordingly.
     async function handleSave(
         event: React.SyntheticEvent<HTMLFormElement>
     ) {
@@ -142,6 +162,10 @@ function Calendar({ accessToken }: CalendarProps) {
                     ...currentEvents,
                     savedEvent
                 ])
+
+                // Show confirmation after successful creation.
+                setSuccessMessage("Event saved successfully!")
+
             } else {
                 // Update the selected event in the database.
                 const updatedEvent = await updateEvent(
@@ -158,8 +182,12 @@ function Calendar({ accessToken }: CalendarProps) {
                             : event
                     )
                 )
+
+                // Show confirmation after successful update.
+                setSuccessMessage("Event updated successfully!")
             }
 
+            // Close the modal and reset the form.
             handleCloseEventModal()
 
         } catch (error) {
@@ -169,7 +197,6 @@ function Calendar({ accessToken }: CalendarProps) {
             )
         }
     }
-
 
     /** Converts an API calendar event to FullCalendar's format, including its string ID and combined date/time. */
     function toFullCalendarEvent(event: CalendarEvent) {
@@ -185,7 +212,6 @@ function Calendar({ accessToken }: CalendarProps) {
     // Handles the deletion of a calendar event. It confirms the user's intention to delete, 
     // calls the deleteEvent function to send a DELETE request to the backend, 
     // and updates the events state to remove the deleted event from the UI.
-
     async function handleDeleteEvent() {
         if (selectedEventId === null) return
 
@@ -204,8 +230,8 @@ function Calendar({ accessToken }: CalendarProps) {
                     (event) => event.id !== selectedEventId
                 )
             )
-
             handleCloseEventModal()
+            setSuccessMessage("Event deleted successfully!")
 
         } catch (error) {
             console.error(
@@ -222,6 +248,20 @@ function Calendar({ accessToken }: CalendarProps) {
     return (
         <section className="calendar-view">
             <h2>Calendar</h2>
+
+            {successMessage && (
+                <div className="calendar-success-message" role="status">
+                    <span>✓ {successMessage}</span>
+
+                    <button
+                        type="button"
+                        onClick={() => setSuccessMessage(null)}
+                        aria-label="Close notification"
+                    >
+                        ×
+                    </button>
+                </div>
+            )}
 
             <FullCalendar
                 plugins={[dayGridPlugin]}
@@ -260,7 +300,7 @@ function Calendar({ accessToken }: CalendarProps) {
                 }
 
                 buttons={{
-                    addEvent: {
+                    openEventModal: {
                         text: "Add event",
                         click: handleAddEvent,
                         className: "calendar-button-add-event",
@@ -271,7 +311,7 @@ function Calendar({ accessToken }: CalendarProps) {
                 headerToolbar={{
                     start: "prev,next today",
                     center: "title",
-                    end: "addEvent"
+                    end: "openEventModal"
                 }}
 
                 titleFormat={{
@@ -341,7 +381,7 @@ function Calendar({ accessToken }: CalendarProps) {
                             <div className="event-form-actions">
                                 <button
                                     type="button"
-                                    onClick={handleCloseEventModal}
+                                    onClick={handleCancelEventModal}
                                 >
                                     Cancel
                                 </button>
@@ -355,7 +395,7 @@ function Calendar({ accessToken }: CalendarProps) {
                                         Delete
                                     </button>
                                 )}
-                                
+
                                 <button type="submit">
                                     {selectedEventId === null
                                         ? "Save event"
